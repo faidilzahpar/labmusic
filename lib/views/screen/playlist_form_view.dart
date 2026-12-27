@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +7,7 @@ import '../../models/playlist_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/playlist_provider.dart';
 import '../../services/api_exception.dart';
+import '../../utils/file_picker_helper.dart';
 import '../../utils/validators.dart';
 import '../widget/app_cover_image.dart';
 
@@ -21,9 +21,6 @@ class PlaylistFormView extends ConsumerStatefulWidget {
 }
 
 class _PlaylistFormViewState extends ConsumerState<PlaylistFormView> {
-  static const int _maxCoverBytes = 5 * 1024 * 1024; // 5 MB
-  static const List<String> _allowedCoverExts = ['jpg', 'jpeg', 'png', 'webp'];
-
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _descController;
@@ -105,38 +102,17 @@ class _PlaylistFormViewState extends ConsumerState<PlaylistFormView> {
   Future<void> _pickCoverImage() async {
     if (_isSaving) return;
 
-    final picked = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: _allowedCoverExts,
-    );
-    if (picked == null) return;
+    final result = await FilePickerHelper.pickCoverImage();
+    if (!mounted || result == null) return;
 
-    final path = picked.path;
-    if (path == null || path.isEmpty) {
-      _showSnack('Gagal membaca lokasi gambar cover.', isError: true);
+    if (result.hasError) {
+      _showSnack(result.errorMessage!, isError: true);
       return;
     }
 
-    final ext = (picked.extension ?? '').toLowerCase();
-    if (!_allowedCoverExts.contains(ext)) {
-      _showSnack(
-        'Format gambar cover harus JPG, JPEG, PNG, atau WEBP.',
-        isError: true,
-      );
-      return;
-    }
-
-    final size =
-        picked.lengthSync() ?? await picked.length() ?? await File(path).length();
-    if (size > _maxCoverBytes) {
-      _showSnack('Ukuran gambar cover maksimal 5 MB.', isError: true);
-      return;
-    }
-
-    if (!mounted) return;
     setState(() {
-      _newCoverPath = path;
-      _newCoverFileName = picked.name;
+      _newCoverPath = result.path;
+      _newCoverFileName = result.fileName;
       _removeCover = false;
     });
   }
@@ -224,14 +200,18 @@ class _PlaylistFormViewState extends ConsumerState<PlaylistFormView> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Edit Playlist' : 'Buat Playlist'),
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_isEdit ? 'Edit Playlist' : 'Buat Playlist'),
+        ),
+        body: Form(
+          key: _formKey,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(16),
           children: [
             // Preview & Pilih Cover Playlist
             _buildCoverCard(cs),
@@ -323,6 +303,7 @@ class _PlaylistFormViewState extends ConsumerState<PlaylistFormView> {
             const SizedBox(height: 24),
           ],
         ),
+      ),
       ),
     );
   }

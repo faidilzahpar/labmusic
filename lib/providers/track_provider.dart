@@ -156,7 +156,7 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Gagal menghapus track.';
+      return 'Gagal menghapus lagu.';
     }
   }
 }

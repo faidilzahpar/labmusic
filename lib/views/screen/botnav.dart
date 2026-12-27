@@ -16,6 +16,18 @@ class DynamicBottomNavBar extends StatefulWidget {
 
 class _DynamicBottomNavBarState extends State<DynamicBottomNavBar> {
   int _currentPageIndex = 0;
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = <Widget>[
+      HomeView(onNavigateToUpload: () => onTabTapped(1)),
+      UploadView(onUploadSuccess: () => onTabTapped(0)),
+      LibraryView(onNavigateToUpload: () => onTabTapped(1)),
+      const _TempProfileTab(),
+    ];
+  }
 
   void onTabTapped(int index) {
     setState(() {
@@ -27,17 +39,10 @@ class _DynamicBottomNavBarState extends State<DynamicBottomNavBar> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    final pages = <Widget>[
-      HomeView(onNavigateToUpload: () => onTabTapped(1)),
-      UploadView(onUploadSuccess: () => onTabTapped(0)),
-      LibraryView(onNavigateToUpload: () => onTabTapped(1)),
-      const _TempProfileTab(),
-    ];
-
     return Scaffold(
       body: IndexedStack(
         index: _currentPageIndex,
-        children: pages,
+        children: _pages,
       ),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,

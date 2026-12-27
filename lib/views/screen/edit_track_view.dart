@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +6,7 @@ import '../../config/app_theme.dart';
 import '../../models/track_model.dart';
 import '../../providers/track_provider.dart';
 import '../../services/api_exception.dart';
+import '../../utils/file_picker_helper.dart';
 import '../../utils/validators.dart';
 import '../widget/app_cover_image.dart';
 
@@ -20,9 +20,6 @@ class EditTrackView extends ConsumerStatefulWidget {
 }
 
 class _EditTrackViewState extends ConsumerState<EditTrackView> {
-  static const int _maxCoverBytes = 5 * 1024 * 1024; // 5 MB
-  static const List<String> _allowedCoverExts = ['jpg', 'jpeg', 'png', 'webp'];
-
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _artistController;
@@ -69,38 +66,17 @@ class _EditTrackViewState extends ConsumerState<EditTrackView> {
   Future<void> _pickCoverImage() async {
     if (_isSaving) return;
 
-    final picked = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: _allowedCoverExts,
-    );
-    if (picked == null) return;
+    final result = await FilePickerHelper.pickCoverImage();
+    if (!mounted || result == null) return;
 
-    final path = picked.path;
-    if (path == null || path.isEmpty) {
-      _showSnack('Gagal membaca lokasi gambar cover.', isError: true);
+    if (result.hasError) {
+      _showSnack(result.errorMessage!, isError: true);
       return;
     }
 
-    final ext = (picked.extension ?? '').toLowerCase();
-    if (!_allowedCoverExts.contains(ext)) {
-      _showSnack(
-        'Format gambar cover harus JPG, JPEG, PNG, atau WEBP.',
-        isError: true,
-      );
-      return;
-    }
-
-    final size =
-        picked.lengthSync() ?? await picked.length() ?? await File(path).length();
-    if (size > _maxCoverBytes) {
-      _showSnack('Ukuran gambar cover maksimal 5 MB.', isError: true);
-      return;
-    }
-
-    if (!mounted) return;
     setState(() {
-      _newCoverPath = path;
-      _newCoverFileName = picked.name;
+      _newCoverPath = result.path;
+      _newCoverFileName = result.fileName;
       _removeCover = false;
     });
   }
@@ -178,14 +154,18 @@ class _EditTrackViewState extends ConsumerState<EditTrackView> {
     final cs = Theme.of(context).colorScheme;
     final genrePresets = kMusicGenres.where((g) => g != 'Semua').toList();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit Lagu'),
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Edit Lagu'),
+        ),
+        body: Form(
+          key: _formKey,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(16),
           children: [
             _buildCoverCard(cs),
             const SizedBox(height: 20),
@@ -325,6 +305,7 @@ class _EditTrackViewState extends ConsumerState<EditTrackView> {
             const SizedBox(height: 24),
           ],
         ),
+      ),
       ),
     );
   }

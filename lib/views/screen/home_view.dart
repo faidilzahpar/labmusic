@@ -111,7 +111,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
               ListTile(
                 leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
                 title: const Text(
-                  'Hapus Track',
+                  'Hapus Lagu',
                   style: TextStyle(color: AppColors.error),
                 ),
                 onTap: () {
@@ -131,7 +131,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus Lagu?'),
-        content: Text('Track "${track.title}" akan dihapus permanen dari cloud.'),
+        content: Text('Lagu "${track.title}" akan dihapus permanen dari cloud.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -152,7 +152,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(err ?? 'Track berhasil dihapus'),
+        content: Text(err ?? 'Lagu berhasil dihapus'),
         backgroundColor: err == null ? AppColors.success : AppColors.error,
       ),
     );
@@ -187,6 +187,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
             child: TextField(
               controller: _searchController,
               textInputAction: TextInputAction.search,
+              onTapOutside: (_) => FocusScope.of(context).unfocus(),
               onChanged: _onSearchChanged,
               onSubmitted: (val) {
                 _debounce?.cancel();
@@ -274,6 +275,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
       onRefresh: () => ref.read(homeFeedProvider.notifier).loadInitial(),
       child: ListView.separated(
         controller: _scrollController,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         itemCount: feed.tracks.length + (feed.isLoadingMore ? 1 : 0),

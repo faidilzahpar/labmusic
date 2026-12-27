@@ -71,6 +71,10 @@ class AuthNotifier extends Notifier<AuthState> {
     final user = session.getCachedUser();
 
     if (token != null && token.isNotEmpty && user != null) {
+      if (session.isTokenExpired(token)) {
+        session.clearSession();
+        return const AuthState();
+      }
       return AuthState(token: token, user: user);
     }
     return const AuthState();

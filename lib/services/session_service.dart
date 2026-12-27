@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
 
@@ -13,9 +15,33 @@ class SessionService {
 
   String? getToken() => _prefs.getString(_keyToken);
 
+  // Membaca waktu kedaluwarsa (exp) dari bagian payload token JWT
+  DateTime? _tokenExpiry(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+      final payload = json.decode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      final exp = payload['exp'];
+      if (exp is! int) return null;
+      return DateTime.fromMillisecondsSinceEpoch(exp * 1000);
+    } catch (e) {
+      debugPrint('Error membaca token: $e');
+      return null;
+    }
+  }
+
+  bool isTokenExpired(String token) {
+    final expiry = _tokenExpiry(token);
+    // Token rusak atau sudah kedaluwarsa -> dianggap tidak login
+    return expiry == null || DateTime.now().isAfter(expiry);
+  }
+
   bool hasSession() {
     final token = getToken();
-    return token != null && token.isNotEmpty;
+    if (token == null || token.isEmpty) return false;
+    return !isTokenExpired(token);
   }
 
   UserModel? getCachedUser() {

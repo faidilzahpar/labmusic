@@ -8,6 +8,7 @@ import '../../config/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/track_provider.dart';
 import '../../services/api_exception.dart';
+import '../../utils/file_picker_helper.dart';
 import '../../utils/formatters.dart';
 import '../../utils/validators.dart';
 
@@ -22,9 +23,7 @@ class UploadView extends ConsumerStatefulWidget {
 
 class _UploadViewState extends ConsumerState<UploadView> {
   static const int _maxAudioBytes = 50 * 1024 * 1024; // 50 MB
-  static const int _maxCoverBytes = 5 * 1024 * 1024; // 5 MB
   static const List<String> _allowedAudioExts = ['mp3', 'm4a', 'flac', 'wav'];
-  static const List<String> _allowedCoverExts = ['jpg', 'jpeg', 'png', 'webp'];
 
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
@@ -165,38 +164,17 @@ class _UploadViewState extends ConsumerState<UploadView> {
   Future<void> _pickCoverImage() async {
     if (_isUploading) return;
 
-    final picked = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: _allowedCoverExts,
-    );
-    if (picked == null) return;
+    final result = await FilePickerHelper.pickCoverImage();
+    if (!mounted || result == null) return;
 
-    final path = picked.path;
-    if (path == null || path.isEmpty) {
-      _showSnack('Gagal membaca lokasi gambar cover.', isError: true);
+    if (result.hasError) {
+      _showSnack(result.errorMessage!, isError: true);
       return;
     }
 
-    final ext = (picked.extension ?? '').toLowerCase();
-    if (!_allowedCoverExts.contains(ext)) {
-      _showSnack(
-        'Format gambar cover harus JPG, JPEG, PNG, atau WEBP.',
-        isError: true,
-      );
-      return;
-    }
-
-    final size =
-        picked.lengthSync() ?? await picked.length() ?? await File(path).length();
-    if (size > _maxCoverBytes) {
-      _showSnack('Ukuran gambar cover maksimal 5 MB.', isError: true);
-      return;
-    }
-
-    if (!mounted) return;
     setState(() {
-      _coverPath = path;
-      _coverFileName = picked.name;
+      _coverPath = result.path;
+      _coverFileName = result.fileName;
     });
   }
 
@@ -313,14 +291,18 @@ class _UploadViewState extends ConsumerState<UploadView> {
     final cs = Theme.of(context).colorScheme;
     final genrePresets = kMusicGenres.where((g) => g != 'Semua').toList();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Upload Lagu'),
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Upload Lagu'),
+        ),
+        body: Form(
+          key: _formKey,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(16),
           children: [
             // 1. Pemilih File Audio (Wajib)
             _buildAudioPickerCard(cs),
@@ -501,6 +483,7 @@ class _UploadViewState extends ConsumerState<UploadView> {
             const SizedBox(height: 24),
           ],
         ),
+      ),
       ),
     );
   }
