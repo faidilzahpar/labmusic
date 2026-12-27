@@ -10,6 +10,7 @@ import '../widget/app_error_view.dart';
 import '../widget/app_shimmer_list.dart';
 import '../widget/technical_metadata_sheet.dart';
 import '../widget/track_tile.dart';
+import 'edit_track_view.dart';
 
 class HomeView extends ConsumerStatefulWidget {
   final VoidCallback? onNavigateToUpload;
@@ -98,6 +99,18 @@ class _HomeViewState extends ConsumerState<HomeView> {
             ),
             if (track.isOwner) ...[
               const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Edit Lagu'),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => EditTrackView(track: track),
+                    ),
+                  );
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
                 title: const Text(

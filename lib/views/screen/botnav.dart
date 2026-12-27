@@ -4,6 +4,7 @@ import '../../config/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import 'home_view.dart';
+import 'library_view.dart';
 import 'upload_view.dart';
 
 class DynamicBottomNavBar extends StatefulWidget {
@@ -29,7 +30,7 @@ class _DynamicBottomNavBarState extends State<DynamicBottomNavBar> {
     final pages = <Widget>[
       HomeView(onNavigateToUpload: () => onTabTapped(1)),
       UploadView(onUploadSuccess: () => onTabTapped(0)),
-      const _PlaceholderTab(title: 'Library', icon: Icons.library_music_rounded),
+      LibraryView(onNavigateToUpload: () => onTabTapped(1)),
       const _TempProfileTab(),
     ];
 
@@ -69,34 +70,6 @@ class _DynamicBottomNavBarState extends State<DynamicBottomNavBar> {
             label: 'Profile',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  final String title;
-  final IconData icon;
-
-  const _PlaceholderTab({required this.title, required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: cs.onSurfaceVariant),
-            const SizedBox(height: 10),
-            Text(
-              'Halaman $title segera dibuat',
-              style: TextStyle(color: cs.onSurfaceVariant),
-            ),
-          ],
-        ),
       ),
     );
   }

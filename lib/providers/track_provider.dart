@@ -150,6 +150,7 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
       state = state.copyWith(
         tracks: state.tracks.where((t) => t.id != trackId).toList(),
       );
+      ref.invalidate(myTracksProvider);
       ref.read(authProvider.notifier).refreshProfile();
       return null;
     } on ApiException catch (e) {
@@ -162,4 +163,112 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
 
 final homeFeedProvider = NotifierProvider<HomeFeedNotifier, HomeFeedState>(
   HomeFeedNotifier.new,
+);
+
+class MyTracksState {
+  final List<TrackModel> tracks;
+  final int page;
+  final bool hasNext;
+  final bool isLoading;
+  final bool isLoadingMore;
+  final String? errorMessage;
+
+  const MyTracksState({
+    this.tracks = const [],
+    this.page = 1,
+    this.hasNext = false,
+    this.isLoading = false,
+    this.isLoadingMore = false,
+    this.errorMessage,
+  });
+
+  MyTracksState copyWith({
+    List<TrackModel>? tracks,
+    int? page,
+    bool? hasNext,
+    bool? isLoading,
+    bool? isLoadingMore,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return MyTracksState(
+      tracks: tracks ?? this.tracks,
+      page: page ?? this.page,
+      hasNext: hasNext ?? this.hasNext,
+      isLoading: isLoading ?? this.isLoading,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+}
+
+class MyTracksNotifier extends Notifier<MyTracksState> {
+  @override
+  MyTracksState build() {
+    ref.watch(authProvider.select((s) => s.user?.id));
+    Future.microtask(loadInitial);
+    return const MyTracksState(isLoading: true);
+  }
+
+  Future<void> loadInitial() async {
+    state = state.copyWith(isLoading: true, page: 1, clearError: true);
+    try {
+      final service = ref.read(trackServiceProvider);
+      final res = await service.getTracks(mine: true, page: 1, limit: 20);
+      state = state.copyWith(
+        tracks: res.tracks,
+        page: res.meta.page,
+        hasNext: res.meta.hasNext,
+        isLoading: false,
+      );
+    } on ApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Gagal memuat daftar lagu Anda.',
+      );
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (!state.hasNext || state.isLoading || state.isLoadingMore) return;
+    state = state.copyWith(isLoadingMore: true);
+    try {
+      final service = ref.read(trackServiceProvider);
+      final res = await service.getTracks(
+        mine: true,
+        page: state.page + 1,
+        limit: 20,
+      );
+      state = state.copyWith(
+        tracks: [...state.tracks, ...res.tracks],
+        page: res.meta.page,
+        hasNext: res.meta.hasNext,
+        isLoadingMore: false,
+      );
+    } catch (_) {
+      state = state.copyWith(isLoadingMore: false);
+    }
+  }
+
+  Future<String?> deleteTrack(String trackId) async {
+    try {
+      await ref.read(trackServiceProvider).deleteTrack(trackId);
+      state = state.copyWith(
+        tracks: state.tracks.where((t) => t.id != trackId).toList(),
+      );
+      ref.invalidate(homeFeedProvider);
+      ref.read(authProvider.notifier).refreshProfile();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Gagal menghapus lagu.';
+    }
+  }
+}
+
+final myTracksProvider = NotifierProvider<MyTracksNotifier, MyTracksState>(
+  MyTracksNotifier.new,
 );

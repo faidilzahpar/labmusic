@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-
 import '../models/track_model.dart';
 import 'api_exception.dart';
 
@@ -16,10 +15,7 @@ class TrackService {
     int limit = 20,
   }) async {
     try {
-      final params = <String, dynamic>{
-        'page': page,
-        'limit': limit,
-      };
+      final params = <String, dynamic>{'page': page, 'limit': limit};
       if (mine) params['mine'] = true;
       if (search != null && search.trim().isNotEmpty) {
         params['search'] = search.trim();
@@ -59,7 +55,7 @@ class TrackService {
     }
   }
 
-    Future<TrackModel> createTrack({
+  Future<TrackModel> createTrack({
     required String audioPath,
     required String audioFileName,
     String? coverPath,
@@ -104,6 +100,64 @@ class TrackService {
         '/tracks',
         data: formData,
         onSendProgress: onSendProgress,
+      );
+
+      final data = response.data?['data'] as Map<String, dynamic>;
+      return TrackModel.fromJson(data);
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<TrackModel> updateTrack({
+    required String id,
+    required String title,
+    required String artist,
+    required String album,
+    required String genre,
+    required int releaseYear,
+    String? coverPath,
+    String? coverFileName,
+    bool removeCover = false,
+    String? lyricsSynced,
+    String? lyricsPlain,
+  }) async {
+    try {
+      final hasNewCover = coverPath != null && coverPath.isNotEmpty;
+      final dynamic payload;
+
+      if (hasNewCover) {
+        final map = <String, dynamic>{
+          'title': title.trim(),
+          'artist': artist.trim(),
+          'album': album.trim().isEmpty ? 'Single' : album.trim(),
+          'genre': genre.trim(),
+          'release_year': releaseYear.toString(),
+          'cover': await MultipartFile.fromFile(
+            coverPath,
+            filename: coverFileName ?? 'cover.jpg',
+          ),
+        };
+        if (lyricsSynced != null) map['lyrics_synced'] = lyricsSynced;
+        if (lyricsPlain != null) map['lyrics_plain'] = lyricsPlain;
+        payload = FormData.fromMap(map);
+      } else {
+        final map = <String, dynamic>{
+          'title': title.trim(),
+          'artist': artist.trim(),
+          'album': album.trim().isEmpty ? 'Single' : album.trim(),
+          'genre': genre.trim(),
+          'release_year': releaseYear,
+          'remove_cover': removeCover,
+        };
+        if (lyricsSynced != null) map['lyrics_synced'] = lyricsSynced;
+        if (lyricsPlain != null) map['lyrics_plain'] = lyricsPlain;
+        payload = map;
+      }
+
+      final response = await _dio.put<Map<String, dynamic>>(
+        '/tracks/$id',
+        data: payload,
       );
 
       final data = response.data?['data'] as Map<String, dynamic>;

@@ -272,6 +272,7 @@ class _UploadViewState extends ConsumerState<UploadView> {
       if (!mounted) return;
       // Segarkan Home feed & statistik akun otomatis
       ref.invalidate(homeFeedProvider);
+      ref.invalidate(myTracksProvider);
       ref.read(authProvider.notifier).refreshProfile();
 
       _resetForm();
