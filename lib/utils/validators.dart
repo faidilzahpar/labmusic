@@ -79,4 +79,19 @@ class Validators {
     }
     return null;
   }
+
+  static String? validatePlaylistName(String? value) {
+    final v = (value ?? '').trim();
+    if (v.isEmpty) return 'Nama playlist wajib diisi';
+    if (v.length < 3) return 'Nama playlist minimal 3 karakter';
+    if (v.length > 120) return 'Nama playlist maksimal 120 karakter';
+    return null;
+  }
+
+  static String? validatePlaylistDescription(String? value) {
+    final v = (value ?? '').trim();
+    if (v.isEmpty) return 'Deskripsi playlist wajib diisi';
+    if (v.length > 500) return 'Deskripsi maksimal 500 karakter';
+    return null;
+  }
 }

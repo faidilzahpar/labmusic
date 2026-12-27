@@ -11,6 +11,7 @@ import '../widget/app_shimmer_list.dart';
 import '../widget/technical_metadata_sheet.dart';
 import '../widget/track_tile.dart';
 import 'edit_track_view.dart';
+import '../widget/add_to_playlist_sheet.dart';
 
 class HomeView extends ConsumerStatefulWidget {
   final VoidCallback? onNavigateToUpload;
@@ -90,11 +91,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
               title: const Text('Tambahkan ke Playlist'),
               onTap: () {
                 Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Fitur Playlist akan dihubungkan pada langkah berikutnya.'),
-                  ),
-                );
+                AddToPlaylistSheet.show(context, track);
               },
             ),
             if (track.isOwner) ...[

@@ -9,6 +9,7 @@ import 'app_error_view.dart';
 import 'app_shimmer_list.dart';
 import 'technical_metadata_sheet.dart';
 import 'track_tile.dart';
+import 'add_to_playlist_sheet.dart';
 
 class MyTracksTab extends ConsumerStatefulWidget {
   final VoidCallback? onNavigateToUpload;
@@ -78,13 +79,7 @@ class _MyTracksTabState extends ConsumerState<MyTracksTab> {
               title: const Text('Tambahkan ke Playlist'),
               onTap: () {
                 Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Fitur Playlist akan dihubungkan pada langkah berikutnya.',
-                    ),
-                  ),
-                );
+                AddToPlaylistSheet.show(context, track);
               },
             ),
             const Divider(height: 1),
