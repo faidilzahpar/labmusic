@@ -59,6 +59,60 @@ class TrackService {
     }
   }
 
+    Future<TrackModel> createTrack({
+    required String audioPath,
+    required String audioFileName,
+    String? coverPath,
+    String? coverFileName,
+    required String title,
+    required String artist,
+    required String album,
+    required String genre,
+    required int releaseYear,
+    required String codec,
+    required int bitrate,
+    required int sampleRate,
+    required int durationSec,
+    ProgressCallback? onSendProgress,
+  }) async {
+    try {
+      final map = <String, dynamic>{
+        'audio': await MultipartFile.fromFile(
+          audioPath,
+          filename: audioFileName,
+        ),
+        'title': title.trim(),
+        'artist': artist.trim(),
+        'album': album.trim().isEmpty ? 'Single' : album.trim(),
+        'genre': genre.trim(),
+        'release_year': releaseYear.toString(),
+        'codec': codec.trim().toUpperCase(),
+        'bitrate': bitrate.toString(),
+        'sample_rate': sampleRate.toString(),
+        'duration_sec': durationSec.toString(),
+      };
+
+      if (coverPath != null && coverPath.isNotEmpty) {
+        map['cover'] = await MultipartFile.fromFile(
+          coverPath,
+          filename: coverFileName ?? 'cover.jpg',
+        );
+      }
+
+      final formData = FormData.fromMap(map);
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/tracks',
+        data: formData,
+        onSendProgress: onSendProgress,
+      );
+
+      final data = response.data?['data'] as Map<String, dynamic>;
+      return TrackModel.fromJson(data);
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
   Future<void> deleteTrack(String id) async {
     try {
       await _dio.delete<Map<String, dynamic>>('/tracks/$id');

@@ -4,6 +4,7 @@ import '../../config/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import 'home_view.dart';
+import 'upload_view.dart';
 
 class DynamicBottomNavBar extends StatefulWidget {
   const DynamicBottomNavBar({super.key});
@@ -27,7 +28,7 @@ class _DynamicBottomNavBarState extends State<DynamicBottomNavBar> {
 
     final pages = <Widget>[
       HomeView(onNavigateToUpload: () => onTabTapped(1)),
-      const _PlaceholderTab(title: 'Upload Track', icon: Icons.cloud_upload_rounded),
+      UploadView(onUploadSuccess: () => onTabTapped(0)),
       const _PlaceholderTab(title: 'Library', icon: Icons.library_music_rounded),
       const _TempProfileTab(),
     ];
