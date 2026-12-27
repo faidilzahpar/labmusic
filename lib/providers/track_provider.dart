@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../models/track_model.dart';
 import '../services/api_exception.dart';
 import '../services/track_service.dart';
@@ -23,6 +22,7 @@ final trackServiceProvider = Provider<TrackService>((ref) {
 });
 
 class HomeFeedState {
+  final String query;
   final List<TrackModel> tracks;
   final String selectedGenre;
   final int page;
@@ -32,6 +32,7 @@ class HomeFeedState {
   final String? errorMessage;
 
   const HomeFeedState({
+    this.query = '',
     this.tracks = const [],
     this.selectedGenre = 'Semua',
     this.page = 1,
@@ -41,7 +42,11 @@ class HomeFeedState {
     this.errorMessage,
   });
 
+  bool get hasActiveFilter =>
+      query.trim().isNotEmpty || selectedGenre != 'Semua';
+
   HomeFeedState copyWith({
+    String? query,
     List<TrackModel>? tracks,
     String? selectedGenre,
     int? page,
@@ -52,6 +57,7 @@ class HomeFeedState {
     bool clearError = false,
   }) {
     return HomeFeedState(
+      query: query ?? this.query,
       tracks: tracks ?? this.tracks,
       selectedGenre: selectedGenre ?? this.selectedGenre,
       page: page ?? this.page,
@@ -77,6 +83,7 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
     try {
       final service = ref.read(trackServiceProvider);
       final res = await service.getTracks(
+        search: state.query,
         genre: state.selectedGenre,
         page: 1,
         limit: 20,
@@ -97,9 +104,20 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
     }
   }
 
+  Future<void> search(String query) async {
+    if (query.trim() == state.query.trim() && !state.isLoading) return;
+    state = state.copyWith(query: query, tracks: []);
+    await loadInitial();
+  }
+
   Future<void> selectGenre(String genre) async {
     if (genre == state.selectedGenre && !state.isLoading) return;
     state = state.copyWith(selectedGenre: genre, tracks: []);
+    await loadInitial();
+  }
+
+  Future<void> resetFilters() async {
+    state = state.copyWith(query: '', selectedGenre: 'Semua', tracks: []);
     await loadInitial();
   }
 
@@ -110,6 +128,7 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
       final service = ref.read(trackServiceProvider);
       final nextPage = state.page + 1;
       final res = await service.getTracks(
+        search: state.query,
         genre: state.selectedGenre,
         page: nextPage,
         limit: 20,

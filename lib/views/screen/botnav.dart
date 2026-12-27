@@ -26,8 +26,7 @@ class _DynamicBottomNavBarState extends State<DynamicBottomNavBar> {
     final cs = Theme.of(context).colorScheme;
 
     final pages = <Widget>[
-      HomeView(onNavigateToUpload: () => onTabTapped(2)),
-      const _PlaceholderTab(title: 'Explore', icon: Icons.search_rounded),
+      HomeView(onNavigateToUpload: () => onTabTapped(1)),
       const _PlaceholderTab(title: 'Upload Track', icon: Icons.cloud_upload_rounded),
       const _PlaceholderTab(title: 'Library', icon: Icons.library_music_rounded),
       const _TempProfileTab(),
@@ -52,11 +51,6 @@ class _DynamicBottomNavBarState extends State<DynamicBottomNavBar> {
             icon: Icon(Icons.home_outlined),
             activeIcon: Icon(Icons.home_rounded),
             label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.search_outlined),
-            activeIcon: Icon(Icons.search_rounded),
-            label: 'Explore',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.cloud_upload_outlined),

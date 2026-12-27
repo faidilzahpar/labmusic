@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/app_theme.dart';
@@ -20,7 +21,9 @@ class HomeView extends ConsumerStatefulWidget {
 }
 
 class _HomeViewState extends ConsumerState<HomeView> {
+  final _searchController = TextEditingController();
   final _scrollController = ScrollController();
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -36,8 +39,32 @@ class _HomeViewState extends ConsumerState<HomeView> {
     }
   }
 
+  void _onSearchChanged(String value) {
+    setState(() {}); // Untuk menampilkan/menyembunyikan tombol clear (X)
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      ref.read(homeFeedProvider.notifier).search(value);
+    });
+  }
+
+  void _clearSearch() {
+    _debounce?.cancel();
+    _searchController.clear();
+    setState(() {});
+    ref.read(homeFeedProvider.notifier).search('');
+  }
+
+  void _resetAll() {
+    _debounce?.cancel();
+    _searchController.clear();
+    setState(() {});
+    ref.read(homeFeedProvider.notifier).resetFilters();
+  }
+
   @override
   void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -144,6 +171,30 @@ class _HomeViewState extends ConsumerState<HomeView> {
       ),
       body: Column(
         children: [
+          // Kolom Pencarian
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onChanged: _onSearchChanged,
+              onSubmitted: (val) {
+                _debounce?.cancel();
+                ref.read(homeFeedProvider.notifier).search(val);
+              },
+              decoration: InputDecoration(
+                hintText: 'Cari lagu, artis, atau album...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clearSearch,
+                      )
+                    : null,
+              ),
+            ),
+          ),
+
           // Scrollable Filter Genre Horizontal
           SizedBox(
             height: 48,
@@ -189,10 +240,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
     }
 
     if (feed.tracks.isEmpty) {
+      if (feed.hasActiveFilter) {
+        final keyword = feed.query.trim();
+        return AppEmptyView(
+          icon: Icons.search_off_rounded,
+          title: 'Lagu Tidak Ditemukan',
+          subtitle: keyword.isNotEmpty
+              ? 'Tidak ada lagu yang cocok dengan "$keyword".'
+              : 'Belum ada lagu untuk genre ${feed.selectedGenre}.',
+          actionLabel: 'Reset Filter',
+          onAction: _resetAll,
+        );
+      }
       return AppEmptyView(
-        title: feed.selectedGenre == 'Semua'
-            ? 'Belum Ada Lagu di Feed'
-            : 'Belum Ada Lagu Genre ${feed.selectedGenre}',
+        title: 'Belum Ada Lagu di Feed',
         subtitle: 'Unggah lagu pertamamu agar muncul di katalog cloud LabMusic.',
         actionLabel: 'Upload Lagu Pertama',
         onAction: widget.onNavigateToUpload,
