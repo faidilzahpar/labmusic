@@ -1,0 +1,234 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../config/app_theme.dart';
+import '../../models/track_model.dart';
+import '../../providers/theme_provider.dart';
+import '../../providers/track_provider.dart';
+import '../widget/app_empty_view.dart';
+import '../widget/app_error_view.dart';
+import '../widget/app_shimmer_list.dart';
+import '../widget/technical_metadata_sheet.dart';
+import '../widget/track_tile.dart';
+
+class HomeView extends ConsumerStatefulWidget {
+  final VoidCallback? onNavigateToUpload;
+
+  const HomeView({super.key, this.onNavigateToUpload});
+
+  @override
+  ConsumerState<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends ConsumerState<HomeView> {
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 200) {
+      ref.read(homeFeedProvider.notifier).loadMore();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _showTrackMenu(TrackModel track) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.info_outline_rounded),
+              title: const Text('Detail Lagu'),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                TechnicalMetadataSheet.show(context, track);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.playlist_add_rounded),
+              title: const Text('Tambahkan ke Playlist'),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Fitur Playlist akan dihubungkan pada langkah berikutnya.'),
+                  ),
+                );
+              },
+            ),
+            if (track.isOwner) ...[
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+                title: const Text(
+                  'Hapus Track',
+                  style: TextStyle(color: AppColors.error),
+                ),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _confirmDelete(track);
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(TrackModel track) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Lagu?'),
+        content: Text('Track "${track.title}" akan dihapus permanen dari cloud.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    final err = await ref.read(homeFeedProvider.notifier).deleteTrack(track.id);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(err ?? 'Track berhasil dihapus'),
+        backgroundColor: err == null ? AppColors.success : AppColors.error,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final feed = ref.watch(homeFeedProvider);
+    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('LabMusic'),
+        actions: [
+          IconButton(
+            tooltip: 'Muat Ulang',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () => ref.read(homeFeedProvider.notifier).loadInitial(),
+          ),
+          IconButton(
+            tooltip: isDark ? 'Mode Terang' : 'Mode Gelap',
+            icon: Icon(isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+            onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Scrollable Filter Genre Horizontal
+          SizedBox(
+            height: 48,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              itemCount: kMusicGenres.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, index) {
+                final genre = kMusicGenres[index];
+                final selected = feed.selectedGenre == genre;
+                return ChoiceChip(
+                  label: Text(genre),
+                  selected: selected,
+                  showCheckmark: false,
+                  onSelected: (_) =>
+                      ref.read(homeFeedProvider.notifier).selectGenre(genre),
+                );
+              },
+            ),
+          ),
+          const Divider(height: 1),
+
+          // Konten Utama (Loading / Error / Empty / List)
+          Expanded(
+            child: _buildBody(feed),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(HomeFeedState feed) {
+    if (feed.isLoading && feed.tracks.isEmpty) {
+      return const AppShimmerList();
+    }
+
+    if (feed.errorMessage != null && feed.tracks.isEmpty) {
+      return AppErrorView(
+        message: feed.errorMessage!,
+        onRetry: () => ref.read(homeFeedProvider.notifier).loadInitial(),
+      );
+    }
+
+    if (feed.tracks.isEmpty) {
+      return AppEmptyView(
+        title: feed.selectedGenre == 'Semua'
+            ? 'Belum Ada Lagu di Feed'
+            : 'Belum Ada Lagu Genre ${feed.selectedGenre}',
+        subtitle: 'Unggah lagu pertamamu agar muncul di katalog cloud LabMusic.',
+        actionLabel: 'Upload Lagu Pertama',
+        onAction: widget.onNavigateToUpload,
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => ref.read(homeFeedProvider.notifier).loadInitial(),
+      child: ListView.separated(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: feed.tracks.length + (feed.isLoadingMore ? 1 : 0),
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (_, index) {
+          if (index >= feed.tracks.length) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
+            );
+          }
+
+          final track = feed.tracks[index];
+          return TrackTile(
+            track: track,
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Memilih "${track.title}" (player dihubungkan di Fase 3)'),
+                ),
+              );
+            },
+            onMorePressed: () => _showTrackMenu(track),
+          );
+        },
+      ),
+    );
+  }
+}
