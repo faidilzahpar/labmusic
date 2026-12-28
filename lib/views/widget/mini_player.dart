@@ -17,15 +17,8 @@ class PersistentMiniPlayer extends ConsumerWidget {
     final playing = ref.watch(playingProvider).asData?.value ?? false;
     final processing = ref.watch(processingStateProvider).asData?.value ??
         ProcessingState.idle;
-    final position = ref.watch(positionProvider).asData?.value ?? Duration.zero;
-    final duration = ref.watch(durationProvider).asData?.value ??
-        Duration(seconds: track.durationSec);
-
     final isBuffering = processing == ProcessingState.loading ||
         processing == ProcessingState.buffering;
-    final progress = duration.inMilliseconds > 0
-        ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
-        : 0.0;
 
     return Material(
       color: cs.surfaceContainerHighest,
@@ -34,12 +27,10 @@ class PersistentMiniPlayer extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Garis progress tipis di sisi atas mini player
-            LinearProgressIndicator(
-              value: isBuffering && progress == 0 ? null : progress,
-              minHeight: 2.5,
-              backgroundColor: cs.outline.withValues(alpha: 0.5),
-              valueColor: AlwaysStoppedAnimation<Color>(cs.primary),
+            // Progress bar diisolasi agar tick posisi tidak me-rebuild seluruh mini player
+            _MiniPlayerProgressBar(
+              durationSec: track.durationSec,
+              isBuffering: isBuffering,
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -118,6 +109,37 @@ class PersistentMiniPlayer extends ConsumerWidget {
             Divider(height: 1, color: cs.outline.withValues(alpha: 0.6)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MiniPlayerProgressBar extends ConsumerWidget {
+  final int durationSec;
+  final bool isBuffering;
+
+  const _MiniPlayerProgressBar({
+    required this.durationSec,
+    required this.isBuffering,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+    final position = ref.watch(positionProvider).asData?.value ?? Duration.zero;
+    final duration = ref.watch(durationProvider).asData?.value ??
+        Duration(seconds: durationSec);
+
+    final progress = duration.inMilliseconds > 0
+        ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
+        : 0.0;
+
+    return RepaintBoundary(
+      child: LinearProgressIndicator(
+        value: isBuffering && progress == 0 ? null : progress,
+        minHeight: 2.5,
+        backgroundColor: cs.outline.withValues(alpha: 0.5),
+        valueColor: AlwaysStoppedAnimation<Color>(cs.primary),
       ),
     );
   }
