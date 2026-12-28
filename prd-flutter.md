@@ -202,6 +202,7 @@ labmusic/
 │       │   ├── add_to_playlist_sheet.dart   # Bottom sheet pilih playlist untuk tambah track
 │       │   ├── technical_metadata_sheet.dart# Info teknis & detail lengkap lagu
 │       │   ├── lyrics_view.dart             # Live Synced Lyrics + Plain fallback + LRCLIB auto-save
+│       │   ├── queue_sheet.dart             # Bottom sheet antrian putar (reorder, tap, hapus, kosongkan)
 │       │   ├── enrich_picker_sheet.dart     # Bottom sheet cari & filter kandidat metadata multi-sumber
 │       │   ├── enrich_apply_sheet.dart      # Checklist per-field (isi kosong / timpa nilai lama)
 │       │   └── equalizer_sheet.dart         # EQ Level 1
@@ -431,11 +432,12 @@ Menggunakan `DefaultTabController(length: 2)` dengan 2 sub-tab:
    - Bar kompak di atas Bottom Navigation: garis progress tipis di sisi atas, thumbnail cover 44×44, judul & artis (1 baris ellipsis), tombol Play/Pause (atau spinner kecil saat buffering), tombol Next. Tap membuka `NowPlayingView` dengan transisi slide-up halus.
 3. **`NowPlayingView`:**
    - Latar gradasi halus (ekstraksi warna dominan `coverUrl` via `palette_generator` dengan fallback `#241712` → `#0E0E12`).
+   - Bar aksi kanan atas pada `AppBar`: tombol **Tambah ke Playlist (`AddToPlaylistSheet`)**.
    - *Cover art* besar persegi ber-radius, judul, artis, nama pengunggah, **`QualityBadge`** (mis. `FLAC • 1411 kbps • 44.1 kHz`), seekbar interaktif (`position`, `bufferedPosition`, `duration`), tombol kontrol (`Shuffle`, `Previous`, `Play/Pause`, `Next`, `Repeat`), serta bar aksi bawah:
      - **Lirik (`LyricsView`)**
      - **Info Teknis (`TechnicalMetadataSheet`)**
      - **Equalizer (`EqualizerSheet`)**
-     - **Tambah ke Playlist (`AddToPlaylistSheet`)**
+     - **Antrian (`QueueSheet`)** — daftar antrian putar interaktif (tap untuk lompat, *drag & drop* ubah urutan, hapus item, kosongkan antrian). Ditambah aksi cepat **Putar Berikutnya** & **Tambahkan ke Antrian** di menu `⋮` setiap lagu.
 4. **`LyricsView` (Live Synced & Plain Fallback):**
    - Parsing `lyricsSynced` dengan `LrcParser` (`RegExp(r'\[(\d{2}):(\d{2})(?:\.(\d{2,3}))?\](.*)')`).
    - **Mode Synced:** Menampilkan baris lirik dengan highlight putih tebal + ukuran lebih besar pada baris aktif dan *auto-scroll* halus mengikuti `positionStream`; tap pada baris lirik dapat melakukan `seek(line.timestamp)`!

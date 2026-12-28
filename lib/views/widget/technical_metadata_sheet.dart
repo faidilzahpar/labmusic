@@ -12,6 +12,7 @@ class TechnicalMetadataSheet extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       builder: (_) => TechnicalMetadataSheet(track: track),
     );
   }

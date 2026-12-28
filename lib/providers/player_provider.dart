@@ -33,6 +33,12 @@ final queueTracksProvider = StreamProvider<List<TrackModel>>((ref) async* {
   yield* handler.queueTracksStream;
 });
 
+final currentQueueIndexProvider = StreamProvider<int?>((ref) async* {
+  final handler = ref.watch(audioHandlerProvider);
+  yield handler.currentIndex;
+  yield* handler.currentIndexStream;
+});
+
 final positionProvider = StreamProvider<Duration>((ref) async* {
   final handler = ref.watch(audioHandlerProvider);
   yield handler.player.position;

@@ -11,13 +11,14 @@ import '../widget/app_cover_image.dart';
 import '../widget/equalizer_sheet.dart';
 import '../widget/lyrics_view.dart';
 import '../widget/quality_badge.dart';
+import '../widget/queue_sheet.dart';
 import '../widget/technical_metadata_sheet.dart';
 
 class NowPlayingView extends ConsumerStatefulWidget {
   const NowPlayingView({super.key});
 
   static Future<void> open(BuildContext context) {
-    return Navigator.of(context).push(
+    return Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => const NowPlayingView(),
         transitionsBuilder: (_, animation, _, child) {
@@ -184,6 +185,13 @@ class _NowPlayingViewState extends ConsumerState<NowPlayingView> {
               ),
             ],
           ),
+          actions: [
+            IconButton(
+              tooltip: 'Tambahkan ke Playlist',
+              icon: const Icon(Icons.playlist_add_rounded),
+              onPressed: () => AddToPlaylistSheet.show(context, track),
+            ),
+          ],
         ),
         body: SafeArea(
           child: Padding(
@@ -413,7 +421,7 @@ class _NowPlayingViewState extends ConsumerState<NowPlayingView> {
                 ),
                 const SizedBox(height: 20),
 
-                // Bar Aksi Bawah (Lirik, Info Teknis, Equalizer, Tambah ke Playlist)
+                // Bar Aksi Bawah (Lirik, Info Teknis, Equalizer, Antrian)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
@@ -433,9 +441,9 @@ class _NowPlayingViewState extends ConsumerState<NowPlayingView> {
                       onTap: () => EqualizerSheet.show(context),
                     ),
                     _actionButton(
-                      icon: Icons.playlist_add_rounded,
-                      label: 'Playlist',
-                      onTap: () => AddToPlaylistSheet.show(context, track),
+                      icon: Icons.queue_music_rounded,
+                      label: 'Antrian',
+                      onTap: () => QueueSheet.show(context),
                     ),
                   ],
                 ),

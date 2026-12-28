@@ -15,6 +15,7 @@ class LabMusicAudioHandler extends BaseAudioHandler
 
   final _currentTrackController = StreamController<TrackModel?>.broadcast();
   final _queueTracksController = StreamController<List<TrackModel>>.broadcast();
+  final _currentIndexController = StreamController<int?>.broadcast();
   final _effectsSupportController =
       StreamController<AudioEffectsSupport>.broadcast();
 
@@ -57,6 +58,7 @@ class LabMusicAudioHandler extends BaseAudioHandler
   }
 
   TrackModel? get currentTrack => _currentTrack;
+  int? get currentIndex => player.currentIndex;
   List<TrackModel> get queueTracks => List.unmodifiable(_tracks);
   AudioEffectsSupport get effectsSupport => _effectsSupport;
   int get bassBoostStrength => _bassBoostStrength;
@@ -64,6 +66,7 @@ class LabMusicAudioHandler extends BaseAudioHandler
   bool get equalizerEnabled => _equalizerEnabled;
 
   Stream<TrackModel?> get currentTrackStream => _currentTrackController.stream;
+  Stream<int?> get currentIndexStream => _currentIndexController.stream;
   Stream<List<TrackModel>> get queueTracksStream =>
       _queueTracksController.stream;
   Stream<AudioEffectsSupport> get effectsSupportStream =>
@@ -78,6 +81,7 @@ class LabMusicAudioHandler extends BaseAudioHandler
     );
 
     _currentIndexSub = player.currentIndexStream.listen((index) {
+      _currentIndexController.add(index);
       if (index != null && index >= 0 && index < _tracks.length) {
         final track = _tracks[index];
         _currentTrack = track;
@@ -199,6 +203,7 @@ class LabMusicAudioHandler extends BaseAudioHandler
 
     _currentTrack = _tracks[safeIndex];
     _currentTrackController.add(_currentTrack);
+    _currentIndexController.add(safeIndex);
     mediaItem.add(mediaItems[safeIndex]);
 
     final sources = _tracks.map((track) {
@@ -228,6 +233,88 @@ class LabMusicAudioHandler extends BaseAudioHandler
       rethrow;
     }
   }
+
+  /// Tambahkan lagu ke bagian akhir antrian (atau putar langsung jika kosong).
+  Future<void> addToQueue(TrackModel track) async {
+    if (_tracks.isEmpty || _currentTrack == null) {
+      await playQueue([track], 0);
+      return;
+    }
+
+    final item = _trackToMediaItem(track);
+    final source = AudioSource.uri(Uri.parse(track.audioUrl), tag: item);
+    _tracks = [..._tracks, track];
+    await player.addAudioSource(source);
+    _queueTracksController.add(queueTracks);
+    queue.add(_tracks.map(_trackToMediaItem).toList());
+  }
+
+  /// Sisipkan lagu tepat setelah lagu yang sedang diputar.
+  Future<void> playNext(TrackModel track) async {
+    if (_tracks.isEmpty || _currentTrack == null) {
+      await playQueue([track], 0);
+      return;
+    }
+
+    final currentIdx = (player.currentIndex ?? 0).clamp(0, _tracks.length - 1);
+    final insertIdx = (currentIdx + 1).clamp(0, _tracks.length);
+
+    final item = _trackToMediaItem(track);
+    final source = AudioSource.uri(Uri.parse(track.audioUrl), tag: item);
+
+    final nextTracks = List<TrackModel>.from(_tracks)..insert(insertIdx, track);
+    _tracks = nextTracks;
+    await player.insertAudioSource(insertIdx, source);
+    _queueTracksController.add(queueTracks);
+    queue.add(_tracks.map(_trackToMediaItem).toList());
+  }
+
+  /// Hapus satu item antrian berdasarkan indeksnya.
+  @override
+  Future<void> removeQueueItemAt(int index) async {
+    if (index < 0 || index >= _tracks.length) return;
+    if (_tracks.length == 1) {
+      await stop();
+      return;
+    }
+
+    final nextTracks = List<TrackModel>.from(_tracks)..removeAt(index);
+    _tracks = nextTracks;
+    await player.removeAudioSourceAt(index);
+    _queueTracksController.add(queueTracks);
+    queue.add(_tracks.map(_trackToMediaItem).toList());
+    final newIdx = player.currentIndex;
+    _currentIndexController.add(newIdx);
+    if (newIdx != null && newIdx >= 0 && newIdx < _tracks.length) {
+      _currentTrack = _tracks[newIdx];
+      _currentTrackController.add(_currentTrack);
+      mediaItem.add(_trackToMediaItem(_currentTrack!));
+    }
+  }
+
+  /// Pindahkan urutan lagu di dalam antrian (untuk drag & drop).
+  Future<void> moveQueueItem(int oldIndex, int newIndex) async {
+    if (oldIndex < 0 || oldIndex >= _tracks.length) return;
+    var targetIndex = newIndex;
+    if (targetIndex > oldIndex) {
+      targetIndex -= 1;
+    }
+    targetIndex = targetIndex.clamp(0, _tracks.length - 1);
+    if (oldIndex == targetIndex) return;
+
+    final nextTracks = List<TrackModel>.from(_tracks);
+    final moved = nextTracks.removeAt(oldIndex);
+    nextTracks.insert(targetIndex, moved);
+    _tracks = nextTracks;
+
+    await player.moveAudioSource(oldIndex, targetIndex);
+    _queueTracksController.add(queueTracks);
+    queue.add(_tracks.map(_trackToMediaItem).toList());
+    _currentIndexController.add(player.currentIndex);
+  }
+
+  /// Kosongkan seluruh antrian dan hentikan pemutaran.
+  Future<void> clearQueue() => stop();
 
   /// Sinkronisasi metadata track di antrean & notifikasi jika track baru diedit.
   void updateTrackMetadata(TrackModel updated) {
@@ -378,6 +465,7 @@ class LabMusicAudioHandler extends BaseAudioHandler
     _tracks = [];
     _currentTrack = null;
     _currentTrackController.add(null);
+    _currentIndexController.add(null);
     _queueTracksController.add(const []);
     queue.add(const []);
     mediaItem.add(null);
@@ -395,6 +483,7 @@ class LabMusicAudioHandler extends BaseAudioHandler
     await _shuffleSub?.cancel();
     await _loopModeSub?.cancel();
     await _currentTrackController.close();
+    await _currentIndexController.close();
     await _queueTracksController.close();
     await _effectsSupportController.close();
     await player.dispose();

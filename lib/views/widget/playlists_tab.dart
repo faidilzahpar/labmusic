@@ -14,7 +14,7 @@ class PlaylistsTab extends ConsumerWidget {
   const PlaylistsTab({super.key});
 
   void _openForm(BuildContext context, {PlaylistModel? playlist}) {
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (_) => PlaylistFormView(playlist: playlist),
       ),
@@ -24,6 +24,7 @@ class PlaylistsTab extends ConsumerWidget {
   void _showMenu(BuildContext context, WidgetRef ref, PlaylistModel playlist) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -64,6 +65,7 @@ class PlaylistsTab extends ConsumerWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: true,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus Playlist?'),
         content: Text('Playlist "${playlist.name}" akan dihapus permanen.'),

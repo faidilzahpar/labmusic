@@ -64,6 +64,7 @@ class PlaylistDetailView extends ConsumerWidget {
   ) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -74,6 +75,54 @@ class PlaylistDetailView extends ConsumerWidget {
               onTap: () {
                 Navigator.of(ctx).pop();
                 TechnicalMetadataSheet.show(context, track);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.playlist_play_rounded),
+              title: const Text('Putar Berikutnya'),
+              onTap: () async {
+                Navigator.of(ctx).pop();
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await ref.read(audioHandlerProvider).playNext(track);
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text('"${track.title}" akan diputar berikutnya'),
+                      backgroundColor: AppColors.success,
+                    ),
+                  );
+                } catch (_) {
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Gagal menambahkan ke antrian.'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.add_to_queue_rounded),
+              title: const Text('Tambahkan ke Antrian'),
+              onTap: () async {
+                Navigator.of(ctx).pop();
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await ref.read(audioHandlerProvider).addToQueue(track);
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text('"${track.title}" ditambahkan ke antrian'),
+                      backgroundColor: AppColors.success,
+                    ),
+                  );
+                } catch (_) {
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Gagal menambahkan ke antrian.'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
               },
             ),
             const Divider(height: 1),
@@ -111,7 +160,7 @@ class PlaylistDetailView extends ConsumerWidget {
               icon: const Icon(Icons.edit_outlined),
               onPressed: () {
                 final detail = detailAsync.asData!.value;
-                Navigator.of(context).push(
+                Navigator.of(context, rootNavigator: true).push(
                   MaterialPageRoute<void>(
                     builder: (_) => PlaylistFormView(
                       playlist: detail.toPlaylistModel(),

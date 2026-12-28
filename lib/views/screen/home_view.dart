@@ -75,6 +75,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
   void _showTrackMenu(TrackModel track) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -85,6 +86,58 @@ class _HomeViewState extends ConsumerState<HomeView> {
               onTap: () {
                 Navigator.of(ctx).pop();
                 TechnicalMetadataSheet.show(context, track);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.playlist_play_rounded),
+              title: const Text('Putar Berikutnya'),
+              onTap: () async {
+                Navigator.of(ctx).pop();
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await ref.read(audioHandlerProvider).playNext(track);
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text('"${track.title}" akan diputar berikutnya'),
+                      backgroundColor: AppColors.success,
+                    ),
+                  );
+                } catch (_) {
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Gagal menambahkan ke antrian.'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.add_to_queue_rounded),
+              title: const Text('Tambahkan ke Antrian'),
+              onTap: () async {
+                Navigator.of(ctx).pop();
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await ref.read(audioHandlerProvider).addToQueue(track);
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text('"${track.title}" ditambahkan ke antrian'),
+                      backgroundColor: AppColors.success,
+                    ),
+                  );
+                } catch (_) {
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Gagal menambahkan ke antrian.'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
               },
             ),
             ListTile(

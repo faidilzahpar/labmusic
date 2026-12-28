@@ -45,12 +45,13 @@ Dokumen ini adalah daftar kerja bertahap untuk mengimplementasikan [prd-flutter.
 ---
 
 ## Fase 4 — Profil (2 Bagian), Tentang Aplikasi, Testing & Polish *(Target: 30–31 Des 2026)*
-- [ ] Bangun **Tab 4 — `ProfileView`** (Layout 2 Bagian):
+- [x] Bangun **Tab 4 — `ProfileView`** (Layout 2 Bagian):
   - Bagian 1: Profil akun aktif (`GET /api/auth/me` + statistik track & playlist), Switch Light/Dark Mode, menu ke Tentang Aplikasi, dan tombol **Logout** berdialog konfirmasi (`AlertDialog` → stop player → hapus `SharedPreferences` → kembali ke Login).
-  - Bagian 2: Kartu Data Diri Anggota Kelompok dari `lib/config/team_members.dart` (isi **Nama Lengkap**, **NPM**, peran, dan **foto profil asli** di `assets/images/`).
-- [ ] Bangun **`AboutView`**: deskripsi LabMusic, tujuan pengembangan, versi `v1.0.0`, daftar teknologi, dan informasi tim pembuat.
-- [ ] Tulis dan jalankan unit test (`flutter test`): `lrc_parser_test.dart`, `validators_test.dart`, `formatters_test.dart`, `models_parsing_test.dart`.
-- [ ] Jalankan `flutter analyze` dan perbaiki semua warning/error.
+  - Bagian 2: Kartu Data Diri Anggota Kelompok dari `lib/config/team_members.dart` (**Nama Lengkap**, **NPM**, peran, dan **foto profil asli** di `assets/images/` sudah terpasang).
+- [x] Bangun **`AboutView`**: deskripsi LabMusic, tujuan pengembangan, versi `v1.0.0`, daftar teknologi, dan informasi tim pembuat.
+- [x] Tambahan **Queue / Antrian Putar (`QueueSheet`)**: kelola antrian aktif (tap lompat, *drag & drop* reorder, hapus item, kosongkan), tombol **Antrian** di footer `NowPlayingView` (ikon **Tambah ke Playlist** pindah ke header kanan atas), aksi **Putar Berikutnya** & **Tambahkan ke Antrian** di menu `⋮`, serta nested `Navigator` pada tab Library agar `BottomNavigationBar` & `PersistentMiniPlayer` tetap tampil di `PlaylistDetailView`.
+- [x] Tulis dan jalankan unit test (`lrc_parser_test.dart`, `validators_test.dart`, `formatters_test.dart`, `models_parsing_test.dart`, `widget_test.dart`) — **19/19 lulus** via drive virtual sementara (`subst`).
+- [x] Jalankan `flutter analyze` dan pastikan 0 error/warning.
 - [ ] Uji menyeluruh di perangkat Android fisik: skenario error offline/timeout, uji 2 akun (`demo@labmusic.app` vs `creator@labmusic.app` untuk pastikan tombol Edit/Hapus hanya muncul pada pemilik), upload FLAC/MP3, empty state, dan responsivitas layar.
 - [ ] *(Opsional — hanya jika semua poin di atas sudah 100% beres)* Upgrade Equalizer Level 2 (`DynamicsProcessing` 10-band EQ + `CustomPainter`).
 
@@ -61,7 +62,7 @@ Dokumen ini adalah daftar kerja bertahap untuk mengimplementasikan [prd-flutter.
 - [ ] Build APK release: `flutter build apk --release`, lalu instal & uji langsung `app-release.apk` di HP Android.
 - [ ] Rekam **Video Demo Aplikasi (maksimal 7 menit)** menampilkan seluruh fitur wajib & nilai tambah (Login 3 skenario/auto-login, CRUD Tracks + Upload + *Re-enrich*, CRUD Playlists + Cover, Streaming + Notifikasi + Live Lyrics + Equalizer, Profil, Tentang Aplikasi, Logout), lalu unggah ke YouTube/Google Drive (akses publik/dosen).
 - [ ] Susun **Dokumen PDF Tugas Besar** mengikuti `TEMPLATE DOKUMEN TB - PEMROGRAMAN IV` (10 bagian lengkap: Cover, Pendahuluan, Anggota & Pembagian Tugas, Teknologi, Rancangan/Wireframe, Dokumentasi API + contoh request/response, Output Program/Screenshot, Kendala & Solusi, Penutup, Lampiran link GitHub & video demo).
-- [ ] Lengkapi `README.md` utama (nama & NPM anggota, deskripsi, cara menjalankan, URL API `https://labmusic-backend-production.up.railway.app`, akun demo `demo@labmusic.app` / `password123`, link GitHub, link video demo).
+- [x] Lengkapi `README.md` utama (nama & NPM anggota, deskripsi, cara menjalankan, URL API `https://labmusic-backend-production.up.railway.app`, akun demo `demo@labmusic.app` / `password123`, link GitHub; *tinggal isi link video demo*).
 - [ ] Jalankan `flutter clean` di folder Flutter, pastikan **tidak ada file `.env` / `kredensial.md`** di dalam folder Flutter maupun `labmusic-backend`, lalu kompresi menjadi 1 arsip:
   `TB_PemrogramanIV_NPM1_Nama1_NPM2_Nama2.zip` dan unggah ke **Edlink** sebelum **3 Januari 2027 pukul 20.00 WIB**.
 

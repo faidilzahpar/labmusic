@@ -46,3 +46,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Secrets & local notes
+.env
+.env.*
+kredensial.md
+
+# Generated Android root build output
+/android/build/

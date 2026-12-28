@@ -17,6 +17,7 @@ class AddToPlaylistSheet extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       builder: (_) => AddToPlaylistSheet(track: track),
     );
   }
