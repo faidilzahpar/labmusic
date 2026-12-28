@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/app_theme.dart';
 import '../../models/playlist_model.dart';
 import '../../models/track_model.dart';
+import '../../providers/player_provider.dart';
 import '../../providers/playlist_provider.dart';
 import '../../services/api_exception.dart';
 import '../widget/app_cover_image.dart';
@@ -141,6 +142,7 @@ class PlaylistDetailView extends ConsumerWidget {
   ) {
     final cs = Theme.of(context).colorScheme;
     final coverColor = parseHexColor(detail.coverColor);
+    final tracks = detail.tracks.map((e) => e.track).toList();
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -200,16 +202,20 @@ class PlaylistDetailView extends ConsumerWidget {
 
           // Tombol Putar Semua
           ElevatedButton.icon(
-            onPressed: detail.tracks.isEmpty
+            onPressed: tracks.isEmpty
                 ? null
-                : () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Memutar ${detail.tracks.length} lagu (player dihubungkan di Fase 3)',
+                : () async {
+                    try {
+                      await startPlaybackQueue(ref, tracks, 0);
+                    } catch (_) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Gagal memutar playlist.'),
+                          backgroundColor: AppColors.error,
                         ),
-                      ),
-                    );
+                      );
+                    }
                   },
             icon: const Icon(Icons.play_arrow_rounded),
             label: const Text('Putar Semua'),
@@ -219,7 +225,7 @@ class PlaylistDetailView extends ConsumerWidget {
           const SizedBox(height: 16),
 
           // Daftar Lagu di dalam Playlist
-          if (detail.tracks.isEmpty)
+          if (tracks.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
               child: AppEmptyView(
@@ -230,20 +236,24 @@ class PlaylistDetailView extends ConsumerWidget {
               ),
             )
           else
-            ...detail.tracks.map((item) {
-              final track = item.track;
+            ...List.generate(tracks.length, (index) {
+              final track = tracks[index];
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: TrackTile(
                   track: track,
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Memilih "${track.title}" (player dihubungkan di Fase 3)',
+                  onTap: () async {
+                    try {
+                      await startPlaybackQueue(ref, tracks, index);
+                    } catch (_) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Gagal memutar lagu.'),
+                          backgroundColor: AppColors.error,
                         ),
-                      ),
-                    );
+                      );
+                    }
                   },
                   onMorePressed: () => _showTrackMenu(context, ref, track),
                 ),

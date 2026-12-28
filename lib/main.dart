@@ -1,19 +1,33 @@
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'config/app_theme.dart';
+import 'providers/player_provider.dart';
 import 'providers/theme_provider.dart';
+import 'services/audio_handler.dart';
 import 'views/screen/botnav.dart';
 import 'views/screen/splash_view.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  final audioHandler = await AudioService.init<LabMusicAudioHandler>(
+    builder: () => LabMusicAudioHandler(),
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'com.ulbi.labmusic.channel.audio',
+      androidNotificationChannelName: 'LabMusic Playback',
+      androidNotificationOngoing: true,
+      androidStopForegroundOnPause: true,
+      androidNotificationIcon: 'mipmap/ic_launcher',
+    ),
+  );
 
   runApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        audioHandlerProvider.overrideWithValue(audioHandler),
       ],
       child: const LabMusicApp(),
     ),

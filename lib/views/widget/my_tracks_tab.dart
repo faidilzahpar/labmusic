@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/app_theme.dart';
 import '../../models/track_model.dart';
+import '../../providers/player_provider.dart';
 import '../../providers/track_provider.dart';
 import '../screen/edit_track_view.dart';
 import 'app_empty_view.dart';
@@ -178,14 +179,19 @@ class _MyTracksTabState extends ConsumerState<MyTracksTab> {
           final track = state.tracks[index];
           return TrackTile(
             track: track,
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Memilih "${track.title}" (player dihubungkan di Fase 3)',
+            onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await startPlaybackQueue(ref, state.tracks, index);
+              } catch (_) {
+                if (!mounted) return;
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Gagal memutar lagu. Periksa koneksi internet.'),
+                    backgroundColor: AppColors.error,
                   ),
-                ),
-              );
+                );
+              }
             },
             onMorePressed: () => _showTrackMenu(track),
           );

@@ -3,6 +3,7 @@ import '../models/track_model.dart';
 import '../services/api_exception.dart';
 import '../services/track_service.dart';
 import 'auth_provider.dart';
+import 'player_provider.dart';
 
 const List<String> kMusicGenres = [
   'Semua',
@@ -147,6 +148,7 @@ class HomeFeedNotifier extends Notifier<HomeFeedState> {
   Future<String?> deleteTrack(String trackId) async {
     try {
       await ref.read(trackServiceProvider).deleteTrack(trackId);
+      await ref.read(audioHandlerProvider).removeTrackById(trackId);
       state = state.copyWith(
         tracks: state.tracks.where((t) => t.id != trackId).toList(),
       );
@@ -255,6 +257,7 @@ class MyTracksNotifier extends Notifier<MyTracksState> {
   Future<String?> deleteTrack(String trackId) async {
     try {
       await ref.read(trackServiceProvider).deleteTrack(trackId);
+      await ref.read(audioHandlerProvider).removeTrackById(trackId);
       state = state.copyWith(
         tracks: state.tracks.where((t) => t.id != trackId).toList(),
       );

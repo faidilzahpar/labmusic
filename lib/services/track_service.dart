@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../models/track_model.dart';
 import 'api_exception.dart';
@@ -59,7 +60,9 @@ class TrackService {
     required String audioPath,
     required String audioFileName,
     String? coverPath,
+    Uint8List? coverBytes,
     String? coverFileName,
+    String? coverMimeType,
     required String title,
     required String artist,
     required String album,
@@ -69,6 +72,8 @@ class TrackService {
     required int bitrate,
     required int sampleRate,
     required int durationSec,
+    String? lyricsSynced,
+    String? lyricsPlain,
     ProgressCallback? onSendProgress,
   }) async {
     try {
@@ -88,10 +93,25 @@ class TrackService {
         'duration_sec': durationSec.toString(),
       };
 
+      if (lyricsSynced != null && lyricsSynced.trim().isNotEmpty) {
+        map['lyrics_synced'] = lyricsSynced.trim();
+      }
+      if (lyricsPlain != null && lyricsPlain.trim().isNotEmpty) {
+        map['lyrics_plain'] = lyricsPlain.trim();
+      }
+
       if (coverPath != null && coverPath.isNotEmpty) {
         map['cover'] = await MultipartFile.fromFile(
           coverPath,
           filename: coverFileName ?? 'cover.jpg',
+        );
+      } else if (coverBytes != null && coverBytes.isNotEmpty) {
+        map['cover'] = MultipartFile.fromBytes(
+          coverBytes,
+          filename: coverFileName ?? 'cover.jpg',
+          contentType: coverMimeType != null
+              ? DioMediaType.parse(coverMimeType)
+              : MultipartFile.lookupMediaType(coverFileName ?? 'cover.jpg'),
         );
       }
 
@@ -117,26 +137,39 @@ class TrackService {
     required String genre,
     required int releaseYear,
     String? coverPath,
+    Uint8List? coverBytes,
     String? coverFileName,
+    String? coverMimeType,
     bool removeCover = false,
     String? lyricsSynced,
     String? lyricsPlain,
   }) async {
     try {
-      final hasNewCover = coverPath != null && coverPath.isNotEmpty;
+      final hasNewCoverFile = coverPath != null && coverPath.isNotEmpty;
+      final hasNewCoverBytes = coverBytes != null && coverBytes.isNotEmpty;
       final dynamic payload;
 
-      if (hasNewCover) {
+      if (hasNewCoverFile || hasNewCoverBytes) {
         final map = <String, dynamic>{
           'title': title.trim(),
           'artist': artist.trim(),
           'album': album.trim().isEmpty ? 'Single' : album.trim(),
           'genre': genre.trim(),
           'release_year': releaseYear.toString(),
-          'cover': await MultipartFile.fromFile(
-            coverPath,
-            filename: coverFileName ?? 'cover.jpg',
-          ),
+          'cover': hasNewCoverFile
+              ? await MultipartFile.fromFile(
+                  coverPath,
+                  filename: coverFileName ?? 'cover.jpg',
+                )
+              : MultipartFile.fromBytes(
+                  coverBytes!,
+                  filename: coverFileName ?? 'cover.jpg',
+                  contentType: coverMimeType != null
+                      ? DioMediaType.parse(coverMimeType)
+                      : MultipartFile.lookupMediaType(
+                          coverFileName ?? 'cover.jpg',
+                        ),
+                ),
         };
         if (lyricsSynced != null) map['lyrics_synced'] = lyricsSynced;
         if (lyricsPlain != null) map['lyrics_plain'] = lyricsPlain;

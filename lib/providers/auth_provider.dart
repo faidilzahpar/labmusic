@@ -4,6 +4,7 @@ import '../services/api_exception.dart';
 import '../services/auth_service.dart';
 import '../services/dio_client.dart';
 import '../services/session_service.dart';
+import 'player_provider.dart';
 import 'theme_provider.dart';
 
 final sessionServiceProvider = Provider<SessionService>((ref) {
@@ -167,12 +168,22 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    try {
+      await ref.read(audioHandlerProvider).stop();
+    } catch (_) {
+      // Tetap lanjut bersihkan sesi meski player sedang idle / gagal stop
+    }
     final session = ref.read(sessionServiceProvider);
     await session.clearSession();
     state = const AuthState();
   }
 
   Future<void> forceLogout({String? message}) async {
+    try {
+      await ref.read(audioHandlerProvider).stop();
+    } catch (_) {
+      // Tetap lanjut bersihkan sesi meski player sedang idle / gagal stop
+    }
     final session = ref.read(sessionServiceProvider);
     await session.clearSession();
     state = AuthState(errorMessage: message);
