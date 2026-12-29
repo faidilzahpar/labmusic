@@ -20,6 +20,8 @@ class LabMusicAudioHandler extends BaseAudioHandler
       StreamController<AudioEffectsSupport>.broadcast();
 
   StreamSubscription<PlaybackEvent>? _playbackEventSub;
+  StreamSubscription<bool>? _playingSub;
+  StreamSubscription<ProcessingState>? _processingStateSub;
   StreamSubscription<int?>? _currentIndexSub;
   StreamSubscription<int?>? _audioSessionSub;
   StreamSubscription<bool>? _shuffleSub;
@@ -79,6 +81,16 @@ class LabMusicAudioHandler extends BaseAudioHandler
         // Error streaming akan ditangani oleh UI saat playQueue dipanggil
       },
     );
+
+    // Pastikan setiap perubahan playing & processingState segera terkirim ke
+    // AudioService / MediaSessionCompat (penting untuk Media Panel & Now Bar Samsung).
+    _playingSub = player.playingStream.listen((_) {
+      _broadcastState(player.playbackEvent);
+    });
+
+    _processingStateSub = player.processingStateStream.listen((_) {
+      _broadcastState(player.playbackEvent);
+    });
 
     _currentIndexSub = player.currentIndexStream.listen((index) {
       _currentIndexController.add(index);
@@ -144,20 +156,32 @@ class LabMusicAudioHandler extends BaseAudioHandler
       ProcessingState.completed => AudioProcessingState.completed,
     };
 
+    final shuffleEnabled = player.shuffleModeEnabled;
     playbackState.add(
       playbackState.value.copyWith(
         controls: [
+          MediaControl.custom(
+            androidIcon: shuffleEnabled
+                ? 'drawable/ic_notif_shuffle_on'
+                : 'drawable/ic_notif_shuffle_off',
+            label: shuffleEnabled ? 'Acak Aktif' : 'Acak Nonaktif',
+            name: 'toggle_shuffle',
+          ),
           MediaControl.skipToPrevious,
           if (playing) MediaControl.pause else MediaControl.play,
           MediaControl.skipToNext,
-          MediaControl.stop,
+          MediaControl.custom(
+            androidIcon: 'drawable/ic_notif_close',
+            label: 'Hentikan',
+            name: 'stop_playback',
+          ),
         ],
         systemActions: const {
           MediaAction.seek,
           MediaAction.seekForward,
           MediaAction.seekBackward,
         },
-        androidCompactActionIndices: const [0, 1, 2],
+        androidCompactActionIndices: const [1, 2, 3],
         processingState: processingState,
         playing: playing,
         updatePosition: player.position,
@@ -458,6 +482,23 @@ class LabMusicAudioHandler extends BaseAudioHandler
   }
 
   @override
+  Future<dynamic> customAction(
+    String name, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    switch (name) {
+      case 'toggle_shuffle':
+        await toggleShuffle();
+        return null;
+      case 'stop_playback':
+        await stop();
+        return null;
+      default:
+        return super.customAction(name, extras);
+    }
+  }
+
+  @override
   Future<void> stop() async {
     await player.stop();
     // Jangan release efek native di stop() karena player belum di-dispose
@@ -474,10 +515,22 @@ class LabMusicAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> onTaskRemoved() async {
+    // Jika musik sedang diputar, biarkan ForegroundService tetap hidup
+    // agar pemutaran berlanjut di background & tetap tampil di Active Apps / Media Panel.
+    if (player.playing) return;
+
+    // Jika sedang dijeda/idle, bersihkan notifikasi & hentikan service
+    // tanpa men-dispose player agar aman bila aplikasi dibuka kembali.
+    await stop();
+  }
+
+  Future<void> disposeHandler() async {
     await stop();
     await AudioEffectsChannel.releaseEffects();
     _attachedEffectsSessionId = null;
     await _playbackEventSub?.cancel();
+    await _playingSub?.cancel();
+    await _processingStateSub?.cancel();
     await _currentIndexSub?.cancel();
     await _audioSessionSub?.cancel();
     await _shuffleSub?.cancel();

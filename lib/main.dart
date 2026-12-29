@@ -15,11 +15,15 @@ Future<void> main() async {
   final audioHandler = await AudioService.init<LabMusicAudioHandler>(
     builder: () => LabMusicAudioHandler(),
     config: const AudioServiceConfig(
-      androidNotificationChannelId: 'com.ulbi.labmusic.channel.audio',
+      androidNotificationChannelId: 'com.ulbi.labmusic.channel.playback',
       androidNotificationChannelName: 'LabMusic Playback',
+      androidNotificationChannelDescription:
+          'Kontrol pemutaran musik LabMusic di background dan layar kunci',
       androidNotificationOngoing: true,
       androidStopForegroundOnPause: true,
-      androidNotificationIcon: 'mipmap/ic_launcher',
+      androidShowNotificationBadge: false,
+      notificationColor: Color(0xFFFF5500),
+      androidNotificationIcon: 'drawable/ic_stat_music',
     ),
   );
 
